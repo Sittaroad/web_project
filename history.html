@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="ประวัติการตรวจจับท่านั่งและสถิติ">
+    <title>ประวัติการใช้งาน</title>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+    <div id="header-placeholder"></div>
+
+    <main class="main-content">
+        <div class="container">
+            <h1 class="hero-title" style="font-size: 2rem; margin-bottom: 1.5rem;">
+                <i class="fas fa-clock-rotate-left"></i> ประวัติการใช้งาน
+            </h1>
+
+            <!-- Statistics Cards -->
+            <section class="stats-grid" id="stats-section">
+                <div class="stat-card stat-total">
+                    <div class="stat-icon"><i class="fas fa-chart-bar"></i></div>
+                    <div class="stat-value" id="stat-total">0</div>
+                    <div class="stat-label">การวิเคราะห์ทั้งหมด</div>
+                </div>
+                <div class="stat-card stat-good">
+                    <div class="stat-icon"><i class="fas fa-check-circle"></i></div>
+                    <div class="stat-value" id="stat-good">0%</div>
+                    <div class="stat-label">ท่านั่งถูกต้อง</div>
+                </div>
+                <div class="stat-card stat-warning">
+                    <div class="stat-icon"><i class="fas fa-exclamation-triangle"></i></div>
+                    <div class="stat-value" id="stat-warning">0%</div>
+                    <div class="stat-label">ควรปรับปรุง</div>
+                </div>
+                <div class="stat-card stat-bad">
+                    <div class="stat-icon"><i class="fas fa-times-circle"></i></div>
+                    <div class="stat-value" id="stat-bad">0%</div>
+                    <div class="stat-label">ท่านั่งไม่ถูกต้อง</div>
+                </div>
+            </section>
+
+            <!-- Trend -->
+            <section class="card mt-lg">
+                <h3 class="card-title"><i class="fas fa-chart-line"></i> แนวโน้ม 7 วันล่าสุด</h3>
+                <div class="trend-indicator" id="trend-indicator">
+                    <span class="trend-icon"></span>
+                    <span class="trend-text"></span>
+                </div>
+                <div class="daily-chart" id="daily-chart">
+                </div>
+            </section>
+
+            <!-- Recent History -->
+            <section class="card mt-lg">
+                <div class="history-header">
+                    <h3 class="card-title"><i class="fas fa-list"></i> ประวัติล่าสุด</h3>
+                    <div class="history-actions">
+                        <select id="filter-view-mode" class="filter-select" onchange="filterHistory()">
+                            <option value="all">ทั้งหมด</option>
+                            <option value="side">ด้านข้าง</option>
+                            <option value="back">ด้านหลัง</option>
+                        </select>
+                        <button class="btn btn-danger btn-sm" onclick="clearHistory()">
+                            <i class="fas fa-trash"></i> ล้างประวัติ
+                        </button>
+                    </div>
+                </div>
+
+                <div class="history-list" id="history-list">
+                    <!-- History items will be inserted here -->
+                </div>
+
+                <div class="text-center mt-lg" id="load-more-container" style="display: none;">
+                    <button class="btn btn-secondary" onclick="loadMoreHistory()">
+                        <i class="fas fa-chevron-down"></i> โหลดเพิ่มเติม
+                    </button>
+                </div>
+            </section>
+
+            <!-- Quick Links -->
+            <section class="quick-links mt-lg">
+                <a href="risk.html" class="btn btn-primary">
+                    <i class="fas fa-heart-pulse"></i> ดูความเสี่ยง Office Syndrome
+                </a>
+                <a href="live.html" class="btn btn-secondary">
+                    <i class="fas fa-video"></i> กลับไปใช้งาน Live
+                </a>
+            </section>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <div id="footer-placeholder"></div>
+
+    <!-- Scripts -->
+    <script src="js/components.js"></script>
+    <script src="js/main.js"></script>
+    <script src="js/history.js"></script>
+
+    <script>
+        let postureHistory;
+        let displayedCount = 20;
+        let currentFilter = 'all';
+
+        // Initialize
+        function init() {
+            postureHistory = new PostureHistory();
+            updateStatistics();
+            updateDailyChart();
+            updateTrendIndicator();
+            renderHistory();
+        }
+
+        // Update statistics
+        function updateStatistics() {
+            const stats = postureHistory.getStatistics();
+
+            document.getElementById('stat-total').textContent = stats.total;
+            document.getElementById('stat-good').textContent = stats.goodPercentage + '%';
+            document.getElementById('stat-warning').textContent = stats.warningPercentage + '%';
+            document.getElementById('stat-bad').textContent = stats.badPercentage + '%';
+        }
+
+        // Update daily chart
+        function updateDailyChart() {
+            const dailyData = postureHistory.getDailySummary(7);
+            const chartContainer = document.getElementById('daily-chart');
+
+            if (dailyData.every(d => d.total === 0)) {
+                chartContainer.innerHTML = '<p class="text-center" style="color: var(--text-muted); padding: 2rem;">ยังไม่มีข้อมูล</p>';
+                return;
+            }
+
+            const maxTotal = Math.max(...dailyData.map(d => d.total), 1);
+
+            chartContainer.innerHTML = dailyData.map(day => `
+                <div class="chart-bar-group">
+                    <div class="chart-bar-container">
+                        <div class="chart-bar chart-bar-good" style="height: ${(day.good / maxTotal) * 100}%"></div>
+                        <div class="chart-bar chart-bar-warning" style="height: ${(day.warning / maxTotal) * 100}%"></div>
+                        <div class="chart-bar chart-bar-bad" style="height: ${(day.bad / maxTotal) * 100}%"></div>
+                    </div>
+                    <div class="chart-label">${day.dateLabel}</div>
+                    <div class="chart-count">${day.total}</div>
+                </div>
+            `).join('');
+        }
+
+        // Update trend indicator
+        function updateTrendIndicator() {
+            const stats = postureHistory.getStatistics();
+            const trendEl = document.getElementById('trend-indicator');
+
+            let icon, text, className;
+
+            switch (stats.trend) {
+                case 'improving':
+                    icon = '<i class="fas fa-arrow-trend-up"></i>';
+                    text = 'ท่านั่งดีขึ้น! 🎉';
+                    className = 'trend-improving';
+                    break;
+                case 'worsening':
+                    icon = '<i class="fas fa-arrow-trend-down"></i>';
+                    text = 'ท่านั่งแย่ลง ควรปรับปรุง';
+                    className = 'trend-worsening';
+                    break;
+                default:
+                    icon = '<i class="fas fa-minus"></i>';
+                    text = 'ท่านั่งคงที่';
+                    className = 'trend-neutral';
+            }
+
+            trendEl.className = `trend-indicator ${className}`;
+            trendEl.innerHTML = `
+                <span class="trend-icon">${icon}</span>
+                <span class="trend-text">${text}</span>
+            `;
+        }
+
+        // Render history list
+        function renderHistory() {
+            let records = postureHistory.getAll();
+
+            // Apply filter
+            if (currentFilter !== 'all') {
+                records = records.filter(r => r.viewMode === currentFilter);
+            }
+
+            const listContainer = document.getElementById('history-list');
+            const loadMoreContainer = document.getElementById('load-more-container');
+
+            if (records.length === 0) {
+                listContainer.innerHTML = '<p class="text-center" style="color: var(--text-muted); padding: 2rem;">ยังไม่มีประวัติการใช้งาน</p>';
+                loadMoreContainer.style.display = 'none';
+                return;
+            }
+
+            const displayRecords = records.slice(0, displayedCount);
+
+            listContainer.innerHTML = displayRecords.map(record => `
+                <div class="history-item history-${record.status}">
+                    <div class="history-status">
+                        <span class="status-badge status-${record.status}">
+                            ${record.status === 'good' ? '<i class="fas fa-check"></i>' :
+                    record.status === 'warning' ? '<i class="fas fa-exclamation"></i>' :
+                        '<i class="fas fa-times"></i>'}
+                        </span>
+                    </div>
+                    <div class="history-content">
+                        <div class="history-message">${record.message}</div>
+                        <div class="history-meta">
+                            <span><i class="fas fa-clock"></i> ${postureHistory.formatTimestamp(record.timestamp)}</span>
+                            <span><i class="fas fa-camera"></i> ${record.viewMode === 'side' ? 'ด้านข้าง' : 'ด้านหลัง'}</span>
+                            <span><i class="fas fa-gauge"></i> RULA: ${record.rulaScore || '-'}</span>
+                        </div>
+                    </div>
+                    <button class="history-delete" onclick="deleteRecord('${record.id}')" title="ลบ">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            `).join('');
+
+            // Show/hide load more button
+            loadMoreContainer.style.display = records.length > displayedCount ? 'block' : 'none';
+        }
+
+        // Filter history
+        function filterHistory() {
+            currentFilter = document.getElementById('filter-view-mode').value;
+            displayedCount = 20;
+            renderHistory();
+        }
+
+        // Load more history
+        function loadMoreHistory() {
+            displayedCount += 20;
+            renderHistory();
+        }
+
+        // Delete single record
+        function deleteRecord(id) {
+            if (confirm('ต้องการลบรายการนี้?')) {
+                postureHistory.delete(id);
+                updateStatistics();
+                updateDailyChart();
+                updateTrendIndicator();
+                renderHistory();
+                showNotification('ลบรายการสำเร็จ', 'success');
+            }
+        }
+
+        // Clear all history
+        function clearHistory() {
+            if (confirm('ต้องการล้างประวัติทั้งหมด? การกระทำนี้ไม่สามารถย้อนกลับได้')) {
+                postureHistory.clear();
+                updateStatistics();
+                updateDailyChart();
+                updateTrendIndicator();
+                renderHistory();
+                showNotification('ล้างประวัติสำเร็จ', 'success');
+            }
+        }
+
+        // Initialize on load
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+
+</html>

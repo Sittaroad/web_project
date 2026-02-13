@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="ประเมินความเสี่ยง Office Syndrome จากท่านั่ง">
+    <title>ความเสี่ยง Office Syndrome</title>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- Main CSS -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+    <!-- Header -->
+    <div id="header-placeholder"></div>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="container">
+            <h1 class="hero-title" style="font-size: 2rem; margin-bottom: 1.5rem;">
+                <i class="fas fa-heart-pulse"></i> ความเสี่ยง Office Syndrome
+            </h1>
+
+            <!-- Risk Overview -->
+            <section class="risk-overview card" id="risk-overview">
+                <div class="risk-gauge" id="risk-gauge">
+                    <div class="risk-gauge-fill" id="risk-gauge-fill"></div>
+                    <div class="risk-gauge-label" id="risk-gauge-label">
+                        <span class="risk-score" id="risk-score-display">0</span>
+                        <span class="risk-score-unit">/100</span>
+                    </div>
+                </div>
+                <div class="risk-level-display" id="risk-level-display">
+                    <span class="risk-level-icon" id="risk-level-icon">
+                        <i class="fas fa-shield-check"></i>
+                    </span>
+                    <span class="risk-level-text" id="risk-level-text">กำลังประเมิน...</span>
+                </div>
+            </section>
+
+            <!-- Risk Factors -->
+            <section class="card mt-lg">
+                <h3 class="card-title"><i class="fas fa-chart-pie"></i> ปัจจัยความเสี่ยง</h3>
+                <div class="risk-factors" id="risk-factors">
+                    <div class="risk-factor">
+                        <div class="risk-factor-label">RULA Score เฉลี่ย</div>
+                        <div class="risk-factor-value" id="factor-rula">-</div>
+                    </div>
+                    <div class="risk-factor">
+                        <div class="risk-factor-label">ท่านั่งไม่ถูกต้อง</div>
+                        <div class="risk-factor-value" id="factor-bad">-</div>
+                    </div>
+                    <div class="risk-factor">
+                        <div class="risk-factor-label">ควรปรับปรุง</div>
+                        <div class="risk-factor-value" id="factor-warning">-</div>
+                    </div>
+                    <div class="risk-factor">
+                        <div class="risk-factor-label">จำนวนการวิเคราะห์</div>
+                        <div class="risk-factor-value" id="factor-total">-</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Symptom Risks -->
+            <section class="card mt-lg">
+                <h3 class="card-title"><i class="fas fa-stethoscope"></i> ความเสี่ยงอาการ</h3>
+                <div class="symptom-grid" id="symptom-grid">
+                    <!-- Symptoms will be rendered here -->
+                </div>
+            </section>
+
+            <!-- Recommendations -->
+            <section class="card mt-lg">
+                <h3 class="card-title"><i class="fas fa-lightbulb"></i> คำแนะนำ</h3>
+                <ul class="recommendation-list" id="recommendation-list">
+                    <!-- Recommendations will be rendered here -->
+                </ul>
+            </section>
+
+            <!-- Prevention Tips -->
+            <section class="card mt-lg">
+                <h3 class="card-title"><i class="fas fa-shield-heart"></i> วิธีป้องกัน Office Syndrome</h3>
+                <div class="prevention-grid">
+                    <div class="prevention-item">
+                        <div class="prevention-icon"><i class="fas fa-person-walking"></i></div>
+                        <div class="prevention-title">พักเปลี่ยนท่า</div>
+                        <div class="prevention-desc">ลุกขึ้นเดินและยืดเหยียดทุก 30-45 นาที</div>
+                    </div>
+                    <div class="prevention-item">
+                        <div class="prevention-icon"><i class="fas fa-eye"></i></div>
+                        <div class="prevention-title">กฎ 20-20-20</div>
+                        <div class="prevention-desc">ทุก 20 นาที มองไกล 20 ฟุต เป็นเวลา 20 วินาที</div>
+                    </div>
+                    <div class="prevention-item">
+                        <div class="prevention-icon"><i class="fas fa-chair"></i></div>
+                        <div class="prevention-title">ปรับอุปกรณ์</div>
+                        <div class="prevention-desc">ตั้งโต๊ะ เก้าอี้ และหน้าจอให้เหมาะสม</div>
+                    </div>
+                    <div class="prevention-item">
+                        <div class="prevention-icon"><i class="fas fa-dumbbell"></i></div>
+                        <div class="prevention-title">ออกกำลังกาย</div>
+                        <div class="prevention-desc">เสริมสร้างกล้ามเนื้อคอ หลัง และแกนกลาง</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Quick Links -->
+            <section class="quick-links mt-lg">
+                <a href="history.html" class="btn btn-secondary">
+                    <i class="fas fa-clock-rotate-left"></i> ดูประวัติการใช้งาน
+                </a>
+                <a href="live.html" class="btn btn-primary">
+                    <i class="fas fa-video"></i> ตรวจจับท่านั่ง
+                </a>
+            </section>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <div id="footer-placeholder"></div>
+
+    <!-- Scripts -->
+    <script src="js/components.js"></script>
+    <script src="js/main.js"></script>
+    <script src="js/history.js"></script>
+    <script src="js/office-syndrome.js"></script>
+
+    <script>
+        let postureHistory;
+        let riskAssessor;
+
+        // Initialize
+        async function init() {
+            postureHistory = new PostureHistory();
+            riskAssessor = new OfficeSyndromeRisk(postureHistory);
+
+            await updateRiskAssessment();
+        }
+
+        // Update risk assessment
+        async function updateRiskAssessment() {
+            const result = await riskAssessor.assessRisk();
+
+            // Update risk gauge
+            updateRiskGauge(result.risk_score, result.risk_level);
+
+            // Update factors
+            updateFactors(result.factors);
+
+            // Update symptoms
+            updateSymptoms(result.symptoms_risk || []);
+
+            // Update recommendations
+            updateRecommendations(result.recommendations);
+        }
+
+        // Update risk gauge
+        function updateRiskGauge(score, level) {
+            const gaugeEl = document.getElementById('risk-gauge');
+            const fillEl = document.getElementById('risk-gauge-fill');
+            const scoreEl = document.getElementById('risk-score-display');
+            const levelIcon = document.getElementById('risk-level-icon');
+            const levelText = document.getElementById('risk-level-text');
+
+            // Get color based on level
+            const info = riskAssessor.getThresholdInfo(level);
+
+            scoreEl.textContent = Math.round(score);
+            fillEl.style.width = `${score}%`;
+            fillEl.style.background = info.color;
+
+            // Update level display
+            const icons = {
+                low: 'fa-shield-check',
+                medium: 'fa-triangle-exclamation',
+                high: 'fa-exclamation-circle',
+                very_high: 'fa-skull-crossbones',
+                unknown: 'fa-question-circle'
+            };
+
+            levelIcon.innerHTML = `<i class="fas ${icons[level] || icons.unknown}" style="color: ${info.color}"></i>`;
+            levelText.textContent = info.label;
+            levelText.style.color = info.color;
+
+            // Add animation class
+            gaugeEl.className = `risk-gauge risk-${level}`;
+        }
+
+        // Update factors
+        function updateFactors(factors) {
+            if (!factors) return;
+
+            document.getElementById('factor-rula').textContent = factors.avg_rula_score || '-';
+            document.getElementById('factor-bad').textContent =
+                factors.bad_posture_percentage !== undefined ? `${factors.bad_posture_percentage}%` : '-';
+            document.getElementById('factor-warning').textContent =
+                factors.warning_posture_percentage !== undefined ? `${factors.warning_posture_percentage}%` : '-';
+            document.getElementById('factor-total').textContent = factors.total_records || '-';
+        }
+
+        // Update symptoms
+        function updateSymptoms(symptoms) {
+            const container = document.getElementById('symptom-grid');
+
+            if (!symptoms || symptoms.length === 0) {
+                container.innerHTML = '<p style="color: var(--text-muted); grid-column: 1/-1; text-align: center;">ยังไม่มีข้อมูลเพียงพอ</p>';
+                return;
+            }
+
+            const riskColors = {
+                low: '#10b981',
+                medium: '#f59e0b',
+                high: '#ef4444'
+            };
+
+            container.innerHTML = symptoms.map(symptom => `
+                <div class="symptom-item symptom-${symptom.risk}">
+                    <div class="symptom-icon" style="color: ${riskColors[symptom.risk]}">
+                        <i class="fas ${symptom.icon}"></i>
+                    </div>
+                    <div class="symptom-name">${symptom.name}</div>
+                    <div class="symptom-risk-bar">
+                        <div class="symptom-risk-fill" style="width: ${symptom.percentage}%; background: ${riskColors[symptom.risk]}"></div>
+                    </div>
+                    <div class="symptom-percentage">${symptom.percentage}%</div>
+                </div>
+            `).join('');
+        }
+
+        // Update recommendations
+        function updateRecommendations(recommendations) {
+            const container = document.getElementById('recommendation-list');
+
+            if (!recommendations || recommendations.length === 0) {
+                container.innerHTML = '<li style="color: var(--text-muted);">ไม่มีคำแนะนำเพิ่มเติม</li>';
+                return;
+            }
+
+            container.innerHTML = recommendations.map(rec => `
+                <li class="recommendation-item">
+                    <i class="fas fa-check-circle" style="color: var(--success); margin-right: 0.5rem;"></i>
+                    ${rec}
+                </li>
+            `).join('');
+        }
+
+        // Initialize on load
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+
+</html>

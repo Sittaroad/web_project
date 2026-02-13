@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="กล้อง Live ตรวจจับท่านั่งแบบ real-time ด้วยโมเดล AI">
+    <title>กล้อง Live</title>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- Main CSS -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+    <!-- Header -->
+    <div id="header-placeholder"></div>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="container">
+            <h1 class="hero-title" style="font-size: 2rem; margin-bottom: 1.5rem;">
+                <i class="fas fa-video"></i> กล้อง Live
+            </h1>
+
+            <div class="camera-container">
+                <!-- Video Section -->
+                <div>
+                    <!-- View Mode Selector -->
+                    <div class="view-mode-selector" style="margin-bottom: 1rem;">
+                        <label class="view-mode-label">
+                            <i class="fas fa-camera-rotate"></i> มุมมองกล้อง:
+                        </label>
+                        <div class="view-mode-buttons">
+                            <button class="view-mode-btn active" data-mode="side" onclick="setViewMode('side')">
+                                <i class="fas fa-person"></i> ด้านข้าง
+                            </button>
+                            <button class="view-mode-btn" data-mode="back" onclick="setViewMode('back')">
+                                <i class="fas fa-person-arrow-down-to-line"></i> ด้านหลัง
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="video-wrapper" id="video-container">
+                        <video id="video" autoplay playsinline muted></video>
+                        <canvas id="skeleton-canvas"></canvas>
+                        <div class="video-placeholder" id="placeholder">
+                            <i class="fas fa-video"></i>
+                            <p>กดปุ่ม "เริ่มกล้อง" เพื่อเริ่มต้น</p>
+                        </div>
+                    </div>
+
+                    <div class="camera-controls">
+                        <button class="btn btn-primary btn-lg" id="start-btn" onclick="startCamera()">
+                            <i class="fas fa-play"></i> เริ่มกล้อง
+                        </button>
+                        <button class="btn btn-danger btn-lg hidden" id="stop-btn" onclick="stopCamera()">
+                            <i class="fas fa-stop"></i> หยุด
+                        </button>
+                    </div>
+
+                    <!-- Save History Toggle -->
+                    <div class="history-toggle" style="margin-top: 1rem; text-align: center;">
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="save-history-toggle" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                        <span style="margin-left: 0.5rem; color: var(--text-secondary);">
+                            <i class="fas fa-clock-rotate-left"></i> บันทึกประวัติอัตโนมัติ
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Status Panel -->
+                <div class="status-panel">
+                    <h3 class="status-title">
+                        <i class="fas fa-chart-line"></i> สถานะท่านั่ง
+                    </h3>
+
+                    <div class="status-indicator idle" id="status-indicator">
+                        <div class="status-icon" id="status-icon">
+                            <i class="fas fa-pause-circle"></i>
+                        </div>
+                        <div class="status-text" id="status-text">รอเริ่มกล้อง</div>
+                    </div>
+
+                    <div class="status-details" id="status-details">
+                        <div class="status-item">
+                            <span class="status-label" id="detail-label-1">ไหล่เอียง</span>
+                            <span class="status-value" id="detail-value-1">-</span>
+                        </div>
+                        <div class="status-item">
+                            <span class="status-label" id="detail-label-2">ศีรษะยื่น</span>
+                            <span class="status-value" id="detail-value-2">-</span>
+                        </div>
+                        <div class="status-item">
+                            <span class="status-label" id="detail-label-3">ลำตัวตรง</span>
+                            <span class="status-value" id="detail-value-3">-</span>
+                        </div>
+                    </div>
+
+                    <!-- RULA Score -->
+                    <div class="rula-score-box mt-lg" id="rula-score-box" style="display: none;">
+                        <div class="rula-score-header">
+                            <i class="fas fa-gauge-high"></i> RULA Score
+                        </div>
+                        <div class="rula-score-value" id="rula-score-value">1</div>
+                        <div class="rula-score-level" id="rula-score-level">ดีมาก</div>
+                    </div>
+
+                    <!-- Office Syndrome Risk -->
+                    <div class="risk-indicator mt-lg" id="risk-indicator" style="display: none;">
+                        <div class="risk-header">
+                            <i class="fas fa-heart-pulse"></i> ความเสี่ยง Office Syndrome
+                        </div>
+                        <div class="risk-level" id="risk-level">
+                            <span class="risk-badge low">ต่ำ</span>
+                        </div>
+                        <a href="risk.html" class="risk-link">ดูรายละเอียด →</a>
+                    </div>
+
+                    <div class="recommendation mt-lg" id="recommendation" style="display: none;">
+                        <i class="fas fa-lightbulb"></i>
+                        <span id="recommendation-text"></span>
+                    </div>
+
+                    <div class="mt-lg" style="font-size: 0.85rem; color: var(--text-muted);">
+                        <p><i class="fas fa-circle-info"></i> กำลังโหลดโมเดล AI...</p>
+                        <div id="model-status"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <div id="footer-placeholder"></div>
+
+    <!-- Scripts -->
+    <script src="js/components.js"></script>
+    <script src="js/main.js"></script>
+    <script src="js/pose-detection.js"></script>
+    <script src="js/history.js"></script>
+    <script src="js/office-syndrome.js"></script>
+
+    <script>
+        // Global variables
+        let camera = null;
+        let poseDetector = null;
+        let postureAnalyzer = null;
+        let postureHistory = null;
+        let riskAssessor = null;
+        let animationId = null;
+        let isRunning = false;
+        let currentViewMode = 'side';
+        let lastSaveTime = 0;
+        const SAVE_INTERVAL = 5000; // Save every 5 seconds
+
+        // Elements
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('skeleton-canvas');
+        const placeholder = document.getElementById('placeholder');
+        const startBtn = document.getElementById('start-btn');
+        const stopBtn = document.getElementById('stop-btn');
+        const statusIndicator = document.getElementById('status-indicator');
+        const statusIcon = document.getElementById('status-icon');
+        const statusText = document.getElementById('status-text');
+        const modelStatus = document.getElementById('model-status');
+        const saveHistoryToggle = document.getElementById('save-history-toggle');
+
+        // Initialize
+        async function init() {
+            camera = new CameraManager(video);
+            postureAnalyzer = new PostureAnalyzer();
+            postureHistory = new PostureHistory();
+            riskAssessor = new OfficeSyndromeRisk(postureHistory);
+
+            // Try backend first, fallback to TensorFlow.js
+            poseDetector = new BackendPoseDetector();
+
+            try {
+                modelStatus.innerHTML = '<span class="animate-pulse">กำลังเชื่อมต่อ Backend...</span>';
+                await poseDetector.load();
+                modelStatus.innerHTML = `<span class="text-success"><i class="fas fa-check"></i> Backend พร้อม (${currentViewMode} view)</span>`;
+            } catch (error) {
+                console.warn('Backend not available, trying MoveNet...');
+                poseDetector = new PoseDetector();
+                try {
+                    modelStatus.innerHTML = '<span class="animate-pulse">กำลังโหลด MoveNet...</span>';
+                    await poseDetector.load();
+                    modelStatus.innerHTML = '<span class="text-success"><i class="fas fa-check"></i> MoveNet พร้อมใช้งาน</span>';
+                } catch (e) {
+                    modelStatus.innerHTML = '<span class="text-danger"><i class="fas fa-exclamation-triangle"></i> โหลดโมเดลไม่สำเร็จ</span>';
+                    console.error(e);
+                }
+            }
+
+            // Update risk indicator
+            updateRiskIndicator();
+        }
+
+        // Set view mode
+        async function setViewMode(mode) {
+            currentViewMode = mode;
+
+            // Update UI
+            document.querySelectorAll('.view-mode-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.mode === mode);
+            });
+
+            // Update detector and analyzer
+            if (poseDetector.setViewMode) {
+                poseDetector.setViewMode(mode);
+            }
+            postureAnalyzer.setViewMode(mode);
+
+            // Update detail labels based on view mode
+            updateDetailLabels(mode);
+
+            // Reset smoothing
+            if (poseDetector.resetSmoothing) {
+                await poseDetector.resetSmoothing();
+            }
+
+            showNotification(`เปลี่ยนเป็นมุมมอง${mode === 'side' ? 'ด้านข้าง' : 'ด้านหลัง'}`, 'info');
+        }
+
+        // Update detail labels
+        function updateDetailLabels(mode) {
+            if (mode === 'side') {
+                document.getElementById('detail-label-1').textContent = 'ศีรษะยื่น';
+                document.getElementById('detail-label-2').textContent = 'แนวหลัง';
+                document.getElementById('detail-label-3').textContent = 'มุมข้อศอก';
+            } else {
+                document.getElementById('detail-label-1').textContent = 'ไหล่เอียง';
+                document.getElementById('detail-label-2').textContent = 'ศีรษะเอียง';
+                document.getElementById('detail-label-3').textContent = 'แนวกระดูกสันหลัง';
+            }
+        }
+
+        // Start camera
+        async function startCamera() {
+            try {
+                await camera.start();
+
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+
+                placeholder.classList.add('hidden');
+                startBtn.classList.add('hidden');
+                stopBtn.classList.remove('hidden');
+
+                isRunning = true;
+                detectLoop();
+
+                showNotification('เริ่มกล้องสำเร็จ', 'success');
+            } catch (error) {
+                showNotification(error.message, 'error');
+            }
+        }
+
+        // Stop camera
+        function stopCamera() {
+            isRunning = false;
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+            }
+            camera.stop();
+
+            placeholder.classList.remove('hidden');
+            startBtn.classList.remove('hidden');
+            stopBtn.classList.add('hidden');
+
+            updateStatusUI({ status: 'idle', message: 'รอเริ่มกล้อง' });
+
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            showNotification('หยุดกล้องแล้ว', 'info');
+        }
+
+        // Detection loop
+        async function detectLoop() {
+            if (!isRunning || !poseDetector.isReady) {
+                animationId = requestAnimationFrame(detectLoop);
+                return;
+            }
+
+            try {
+                const pose = await poseDetector.detect(video);
+
+                if (pose) {
+                    const analysis = postureAnalyzer.analyze(pose);
+                    poseDetector.drawSkeleton(canvas, pose, analysis.status);
+                    updateStatusUI(analysis);
+
+                    // Save to history
+                    if (saveHistoryToggle.checked && Date.now() - lastSaveTime > SAVE_INTERVAL) {
+                        if (analysis.status !== 'idle') {
+                            postureHistory.save(analysis, currentViewMode);
+                            lastSaveTime = Date.now();
+                        }
+                    }
+                }
+            } catch (error) {
+                console.error('Detection error:', error);
+            }
+
+            animationId = requestAnimationFrame(detectLoop);
+        }
+
+        // Update status UI
+        function updateStatusUI(analysis) {
+            const { status, message, details, recommendations, rulaScore } = analysis;
+
+            // Update indicator
+            statusIndicator.className = `status-indicator ${status}`;
+
+            // Update icon
+            const icons = {
+                good: '<i class="fas fa-check-circle"></i>',
+                warning: '<i class="fas fa-exclamation-triangle"></i>',
+                bad: '<i class="fas fa-times-circle"></i>',
+                idle: '<i class="fas fa-pause-circle"></i>'
+            };
+            statusIcon.innerHTML = icons[status] || icons.idle;
+
+            // Update text
+            statusText.textContent = message;
+
+            // Update details based on view mode
+            if (details) {
+                if (currentViewMode === 'side') {
+                    document.getElementById('detail-value-1').textContent =
+                        details.headForward ? `${details.headForward.value}°` : '-';
+                    document.getElementById('detail-value-2').textContent =
+                        details.spineAlignment ? `${details.spineAlignment.value}°` : '-';
+                    document.getElementById('detail-value-3').textContent =
+                        details.elbowAngle ? `${details.elbowAngle.value}°` : '-';
+                } else {
+                    document.getElementById('detail-value-1').textContent =
+                        details.shoulderTilt ? `${details.shoulderTilt.value}°` : '-';
+                    document.getElementById('detail-value-2').textContent =
+                        details.headForward ? `${details.headForward.value}°` : '-';
+                    document.getElementById('detail-value-3').textContent =
+                        details.spineAlignment ? `${details.spineAlignment.value}°` : '-';
+                }
+            }
+
+            // Update RULA Score
+            const rulaBox = document.getElementById('rula-score-box');
+            if (rulaScore && status !== 'idle') {
+                rulaBox.style.display = 'block';
+                document.getElementById('rula-score-value').textContent = rulaScore.score;
+                document.getElementById('rula-score-level').textContent = rulaScore.level;
+                rulaBox.className = `rula-score-box mt-lg rula-${rulaScore.score <= 2 ? 'good' : rulaScore.score <= 4 ? 'warning' : 'bad'}`;
+            } else {
+                rulaBox.style.display = 'none';
+            }
+
+            // Update recommendation
+            const recEl = document.getElementById('recommendation');
+            const recText = document.getElementById('recommendation-text');
+            if (recommendations && recommendations.length > 0) {
+                recEl.style.display = 'block';
+                recText.textContent = recommendations[0];
+            } else {
+                recEl.style.display = 'none';
+            }
+        }
+
+        // Update risk indicator
+        async function updateRiskIndicator() {
+            const riskIndicator = document.getElementById('risk-indicator');
+            const riskLevel = document.getElementById('risk-level');
+
+            try {
+                const risk = await riskAssessor.assessRisk();
+
+                if (risk.risk_level !== 'unknown') {
+                    riskIndicator.style.display = 'block';
+                    const info = riskAssessor.getThresholdInfo(risk.risk_level);
+                    riskLevel.innerHTML = `<span class="risk-badge" style="background: ${info.color}">${info.label}</span>`;
+                }
+            } catch (e) {
+                console.warn('Risk assessment error:', e);
+            }
+        }
+
+        // Initialize on load
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+
+</html>

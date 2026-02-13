@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="อัพโหลดรูปภาพเพื่อวิเคราะห์มุมท่านั่งตามหลักการยศาสตร์">
+    <title>อัพโหลดรูปวิเคราะห์</title>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <link rel="stylesheet" href="css/style.css">
+
+    <style>
+        .upload-zone {
+            border: 3px dashed var(--primary);
+            border-radius: var(--radius-lg);
+            padding: 3rem 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: rgba(var(--primary-rgb), 0.05);
+            position: relative;
+        }
+
+        .upload-zone:hover {
+            background: rgba(var(--primary-rgb), 0.1);
+            border-color: var(--secondary);
+            transform: translateY(-2px);
+        }
+
+        .upload-zone.dragover {
+            background: rgba(var(--primary-rgb), 0.15);
+            border-color: var(--secondary);
+            box-shadow: 0 0 20px rgba(var(--primary-rgb), 0.3);
+        }
+
+        .upload-zone i {
+            font-size: 4rem;
+            color: var(--primary);
+            margin-bottom: 1rem;
+            display: block;
+        }
+
+        .upload-zone p {
+            font-size: 1.1rem;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+        }
+
+        .upload-zone .upload-hint {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            opacity: 0.7;
+        }
+
+        .upload-input {
+            display: none;
+        }
+
+        .image-preview-container {
+            position: relative;
+            display: none;
+        }
+
+        .image-preview-container.active {
+            display: block;
+        }
+
+        .preview-wrapper {
+            position: relative;
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            background: var(--surface);
+        }
+
+        .preview-image {
+            width: 100%;
+            max-height: 500px;
+            object-fit: contain;
+            display: block;
+        }
+
+        .preview-skeleton-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .preview-actions {
+            display: flex;
+            gap: 0.75rem;
+            margin-top: 1rem;
+            flex-wrap: wrap;
+        }
+
+        /* Angles Display */
+        .angles-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .angle-card {
+            background: var(--surface);
+            border-radius: var(--radius);
+            padding: 1rem;
+            border: 1px solid var(--border);
+            transition: all 0.3s ease;
+        }
+
+        .angle-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .angle-card.good {
+            border-left: 4px solid var(--success);
+        }
+
+        .angle-card.warning {
+            border-left: 4px solid var(--warning);
+        }
+
+        .angle-card.bad {
+            border-left: 4px solid var(--danger);
+        }
+
+        .angle-title {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .angle-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--text);
+        }
+
+        .angle-status {
+            font-size: 0.85rem;
+            margin-top: 0.25rem;
+        }
+
+        .angle-status.good {
+            color: var(--success);
+        }
+
+        .angle-status.warning {
+            color: var(--warning);
+        }
+
+        .angle-status.bad {
+            color: var(--danger);
+        }
+
+        .angle-range {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 0.5rem;
+        }
+
+        /* Progress indicator */
+        .analyzing-indicator {
+            display: none;
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .analyzing-indicator.active {
+            display: block;
+        }
+
+        .analyzing-indicator i {
+            font-size: 3rem;
+            color: var(--primary);
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            from {
+                transform: rotate(0deg);
+            }
+
+            to {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Header -->
+    <div id="header-placeholder"></div>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="container">
+            <h1 class="hero-title" style="font-size: 2rem; margin-bottom: 1.5rem;">
+                <i class="fas fa-upload"></i> อัพโหลดรูปวิเคราะห์มุม
+            </h1>
+
+            <div class="camera-container">
+                <!-- Upload/Preview Section -->
+                <div>
+                    <!-- Upload Zone -->
+                    <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                        <p>คลิกหรือลากไฟล์มาวางที่นี่</p>
+                        <p class="upload-hint">รองรับ: JPG, PNG, WebP (สูงสุด 10MB)</p>
+                        <input type="file" id="file-input" class="upload-input"
+                            accept="image/jpeg,image/png,image/webp">
+                    </div>
+
+                    <!-- Image Preview -->
+                    <div class="image-preview-container" id="preview-container">
+                        <div class="preview-wrapper">
+                            <img id="preview-image" class="preview-image" alt="Uploaded image for analysis">
+                            <canvas id="skeleton-canvas" class="preview-skeleton-canvas"></canvas>
+                        </div>
+
+                        <div class="preview-actions">
+                            <button class="btn btn-primary btn-lg" id="analyze-btn" onclick="analyzeImage()">
+                                <i class="fas fa-search"></i> วิเคราะห์
+                            </button>
+                            <button class="btn btn-secondary btn-lg" onclick="resetUpload()">
+                                <i class="fas fa-redo"></i> เลือกรูปใหม่
+                            </button>
+                            <button class="btn btn-success btn-lg hidden" id="download-btn" onclick="downloadResult()">
+                                <i class="fas fa-download"></i> ดาวน์โหลดผล
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Analyzing Indicator -->
+                    <div class="analyzing-indicator" id="analyzing-indicator">
+                        <i class="fas fa-spinner"></i>
+                        <p style="margin-top: 1rem; color: var(--text-muted);">กำลังวิเคราะห์...</p>
+                    </div>
+                </div>
+
+                <!-- Analysis Result Section -->
+                <div class="status-panel">
+                    <h3 class="status-title">
+                        <i class="fas fa-ruler-combined"></i> มุมที่ตรวจจับได้
+                    </h3>
+
+                    <div class="status-indicator idle" id="status-indicator">
+                        <div class="status-icon" id="status-icon">
+                            <i class="fas fa-upload"></i>
+                        </div>
+                        <div class="status-text" id="status-text">รอการอัพโหลดรูป</div>
+                    </div>
+
+                    <!-- Angles Display -->
+                    <div class="angles-grid" id="angles-grid" style="display: none;">
+                        <!-- มุมจะถูก generate แบบ dynamic -->
+                    </div>
+
+                    <div id="recommendations-section" class="mt-lg" style="display: none;">
+                        <h4 style="margin-bottom: 0.5rem; font-size: 1rem;">
+                            <i class="fas fa-lightbulb" style="color: var(--warning);"></i> คำแนะนำ
+                        </h4>
+                        <ul id="recommendations-list" style="list-style: none; padding: 0;">
+                        </ul>
+                    </div>
+
+                    <div class="mt-lg" style="font-size: 0.85rem; color: var(--text-muted);">
+                        <div id="model-status">
+                            <span class="animate-pulse"><i class="fas fa-circle-info"></i> กำลังโหลดโมเดล AI...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <div id="footer-placeholder"></div>
+
+    <!-- TensorFlow.js CDN for MoveNet -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js"></script>
+    <script
+        src="https://cdn.jsdelivr.net/npm/@tensorflow-models/pose-detection@2.1.3/dist/pose-detection.min.js"></script>
+
+    <!-- Scripts -->
+    <script src="js/components.js"></script>
+    <script src="js/main.js"></script>
+    <script src="js/pose-detection.js"></script>
+
+    <script>
+        // ตัวแปร global
+        let poseDetector = null;
+        let postureAnalyzer = null;
+        let uploadedImage = null;
+        let lastAnalysis = null;
+
+        // Elements
+        const uploadZone = document.getElementById('upload-zone');
+        const fileInput = document.getElementById('file-input');
+        const previewContainer = document.getElementById('preview-container');
+        const previewImage = document.getElementById('preview-image');
+        const skeletonCanvas = document.getElementById('skeleton-canvas');
+        const analyzingIndicator = document.getElementById('analyzing-indicator');
+        const statusIndicator = document.getElementById('status-indicator');
+        const statusIcon = document.getElementById('status-icon');
+        const statusText = document.getElementById('status-text');
+        const modelStatus = document.getElementById('model-status');
+        const anglesGrid = document.getElementById('angles-grid');
+        const downloadBtn = document.getElementById('download-btn');
+
+        // Initialize
+        async function init() {
+            postureAnalyzer = new PostureAnalyzer();
+            poseDetector = new PoseDetector();
+
+            try {
+                modelStatus.innerHTML = '<span class="animate-pulse"><i class="fas fa-circle-info"></i> กำลังโหลด MoveNet...</span>';
+                await poseDetector.load();
+                modelStatus.innerHTML = '<span class="text-success"><i class="fas fa-check"></i> โมเดล MoveNet พร้อมใช้งาน</span>';
+            } catch (error) {
+                modelStatus.innerHTML = '<span class="text-danger"><i class="fas fa-exclamation-triangle"></i> โหลดโมเดลไม่สำเร็จ</span>';
+                console.error(error);
+            }
+
+            setupDragDrop();
+        }
+
+        // Setup drag & drop
+        function setupDragDrop() {
+            uploadZone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadZone.classList.add('dragover');
+            });
+
+            uploadZone.addEventListener('dragleave', () => {
+                uploadZone.classList.remove('dragover');
+            });
+
+            uploadZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadZone.classList.remove('dragover');
+                const file = e.dataTransfer.files[0];
+                if (file && file.type.startsWith('image/')) {
+                    handleFile(file);
+                } else {
+                    showNotification('กรุณาเลือกไฟล์รูปภาพ', 'error');
+                }
+            });
+
+            fileInput.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    handleFile(file);
+                }
+            });
+        }
+
+        // Handle file upload
+        function handleFile(file) {
+            if (file.size > 10 * 1024 * 1024) {
+                showNotification('ไฟล์ใหญ่เกินไป (สูงสุด 10MB)', 'error');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                uploadedImage = new Image();
+                uploadedImage.onload = () => {
+                    // Show preview
+                    previewImage.src = e.target.result;
+                    uploadZone.style.display = 'none';
+                    previewContainer.classList.add('active');
+
+                    // Reset canvas
+                    skeletonCanvas.width = uploadedImage.width;
+                    skeletonCanvas.height = uploadedImage.height;
+                    const ctx = skeletonCanvas.getContext('2d');
+                    ctx.clearRect(0, 0, skeletonCanvas.width, skeletonCanvas.height);
+
+                    // Reset status
+                    updateStatus('idle', 'พร้อมวิเคราะห์');
+                    anglesGrid.style.display = 'none';
+                    downloadBtn.classList.add('hidden');
+                    document.getElementById('recommendations-section').style.display = 'none';
+
+                    showNotification('อัพโหลดรูปสำเร็จ', 'success');
+                };
+                uploadedImage.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // Analyze uploaded image
+        async function analyzeImage() {
+            if (!uploadedImage) {
+                showNotification('กรุณาอัพโหลดรูปก่อน', 'error');
+                return;
+            }
+
+            if (!poseDetector.isReady) {
+                showNotification('กรุณารอโหลดโมเดลให้เสร็จก่อน', 'error');
+                return;
+            }
+
+            // Show analyzing
+            analyzingIndicator.classList.add('active');
+            document.getElementById('analyze-btn').disabled = true;
+
+            try {
+                // Create canvas for analysis
+                const tempCanvas = document.createElement('canvas');
+                tempCanvas.width = uploadedImage.width;
+                tempCanvas.height = uploadedImage.height;
+                const tempCtx = tempCanvas.getContext('2d');
+                tempCtx.drawImage(uploadedImage, 0, 0);
+
+                // Detect pose
+                const pose = await poseDetector.detect(tempCanvas);
+
+                if (pose) {
+                    // Analyze posture
+                    const analysis = postureAnalyzer.analyze(pose);
+                    lastAnalysis = analysis;
+
+                    // Draw skeleton
+                    skeletonCanvas.width = uploadedImage.width;
+                    skeletonCanvas.height = uploadedImage.height;
+                    poseDetector.drawSkeleton(skeletonCanvas, pose, analysis.status);
+
+                    // Draw angle annotations on skeleton
+                    drawAngleAnnotations(skeletonCanvas, pose, analysis);
+
+                    // Update UI
+                    updateResultUI(analysis);
+
+                    showNotification('วิเคราะห์เสร็จสิ้น', 'success');
+                } else {
+                    updateStatus('idle', 'ไม่พบท่าทางในรูป');
+                    showNotification('ไม่พบท่าทางในรูป กรุณาลองรูปอื่น', 'warning');
+                }
+            } catch (error) {
+                console.error('Analysis error:', error);
+                updateStatus('idle', 'เกิดข้อผิดพลาด');
+                showNotification('เกิดข้อผิดพลาดในการวิเคราะห์', 'error');
+            } finally {
+                analyzingIndicator.classList.remove('active');
+                document.getElementById('analyze-btn').disabled = false;
+            }
+        }
+
+        // Draw angle annotations on canvas
+        function drawAngleAnnotations(canvas, pose, analysis) {
+            const ctx = canvas.getContext('2d');
+            const keypoints = pose.keypoints;
+
+            // Get keypoint helper
+            const getPoint = (index) => {
+                const kp = keypoints[index];
+                return kp && kp.score > 0.3 ? kp : null;
+            };
+
+            // Draw angle arc helper
+            function drawAngleArc(p1, vertex, p2, angle, label, color) {
+                if (!p1 || !vertex || !p2) return;
+
+                const arcRadius = 40;
+
+                // Calculate angles
+                const angle1 = Math.atan2(p1.y - vertex.y, p1.x - vertex.x);
+                const angle2 = Math.atan2(p2.y - vertex.y, p2.x - vertex.x);
+
+                // Draw arc
+                ctx.beginPath();
+                ctx.arc(vertex.x, vertex.y, arcRadius, angle1, angle2);
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 3;
+                ctx.stroke();
+
+                // Draw angle text with background
+                const midAngle = (angle1 + angle2) / 2;
+                const textX = vertex.x + Math.cos(midAngle) * (arcRadius + 25);
+                const textY = vertex.y + Math.sin(midAngle) * (arcRadius + 25);
+
+                const text = `${Math.round(angle)}°`;
+                ctx.font = 'bold 16px Arial';
+                const textMetrics = ctx.measureText(text);
+                const textWidth = textMetrics.width;
+
+                // Background
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+                ctx.roundRect(textX - textWidth / 2 - 5, textY - 10, textWidth + 10, 24, 5);
+                ctx.fill();
+
+                // Text
+                ctx.fillStyle = color;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(text, textX, textY);
+            }
+
+            // Draw shoulder tilt angle
+            if (analysis.details.shoulderTilt) {
+                const leftShoulder = getPoint(KEYPOINT.LEFT_SHOULDER);
+                const rightShoulder = getPoint(KEYPOINT.RIGHT_SHOULDER);
+                if (leftShoulder && rightShoulder) {
+                    const midX = (leftShoulder.x + rightShoulder.x) / 2;
+                    const midY = (leftShoulder.y + rightShoulder.y) / 2;
+
+                    const color = analysis.details.shoulderTilt.status === 'good' ? '#00ff00' :
+                        analysis.details.shoulderTilt.status === 'warning' ? '#ffff00' : '#ff0000';
+
+                    ctx.beginPath();
+                    ctx.setLineDash([5, 5]);
+                    ctx.moveTo(leftShoulder.x, midY);
+                    ctx.lineTo(rightShoulder.x, midY);
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+
+                    // Draw angle label
+                    const text = `${analysis.details.shoulderTilt.value}°`;
+                    ctx.font = 'bold 14px Arial';
+                    ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+                    const textWidth = ctx.measureText(text).width;
+                    ctx.fillRect(midX - textWidth / 2 - 5, midY - 30, textWidth + 10, 24);
+                    ctx.fillStyle = color;
+                    ctx.textAlign = 'center';
+                    ctx.fillText(text, midX, midY - 15);
+                }
+            }
+        }
+
+        // Update result UI
+        function updateResultUI(analysis) {
+            const { status, message, details, recommendations, issues } = analysis;
+
+            // Update main status
+            updateStatus(status, message);
+
+            // Show angles grid
+            anglesGrid.style.display = 'grid';
+            downloadBtn.classList.remove('hidden');
+
+            // Clear existing cards
+            anglesGrid.innerHTML = '';
+
+            // Icon mapping for each angle type
+            const iconMap = {
+                shoulderTilt: 'fa-arrows-alt-h',
+                headForward: 'fa-head-side',
+                spineAlignment: 'fa-male',
+                leftElbow: 'fa-hand-point-right',
+                rightElbow: 'fa-hand-point-left',
+                leftKnee: 'fa-shoe-prints',
+                rightKnee: 'fa-shoe-prints',
+                leftHip: 'fa-user',
+                rightHip: 'fa-user'
+            };
+
+            // Generate cards for all detected angles
+            for (const [key, detail] of Object.entries(details)) {
+                if (detail && detail.value !== undefined) {
+                    const icon = iconMap[key] || 'fa-ruler';
+                    const statusClass = detail.status || 'good';
+                    const statusText = {
+                        good: 'ปกติ',
+                        warning: 'เฝ้าระวัง',
+                        bad: 'ต้องปรับปรุง'
+                    }[statusClass] || '';
+
+                    const card = document.createElement('div');
+                    card.className = `angle-card ${statusClass}`;
+                    card.innerHTML = `
+                        <div class="angle-title">
+                            <i class="fas ${icon}"></i> ${detail.name || key}
+                        </div>
+                        <div class="angle-value">${detail.value}°</div>
+                        <div class="angle-status ${statusClass}">${statusText}</div>
+                        <div class="angle-range">เหมาะสม: ${detail.ideal || '-'}</div>
+                    `;
+                    anglesGrid.appendChild(card);
+                }
+            }
+
+            // Show issue count if any
+            if (issues && issues.length > 0) {
+                const badCount = issues.filter(i => i.severity === 'bad').length;
+                const warnCount = issues.filter(i => i.severity === 'warning').length;
+                console.log(`Issues found: ${badCount} bad, ${warnCount} warning`);
+            }
+
+            // Update recommendations
+            const recSection = document.getElementById('recommendations-section');
+            const recList = document.getElementById('recommendations-list');
+
+            if (recommendations && recommendations.length > 0) {
+                recSection.style.display = 'block';
+                recList.innerHTML = recommendations.map(rec =>
+                    `<li class="recommendation"><i class="fas fa-chevron-right"></i> ${rec}</li>`
+                ).join('');
+            } else {
+                recSection.style.display = 'none';
+            }
+        }
+
+        // Update status
+        function updateStatus(status, message) {
+            statusIndicator.className = `status-indicator ${status}`;
+
+            const icons = {
+                good: '<i class="fas fa-check-circle"></i>',
+                warning: '<i class="fas fa-exclamation-triangle"></i>',
+                bad: '<i class="fas fa-times-circle"></i>',
+                idle: '<i class="fas fa-upload"></i>'
+            };
+            statusIcon.innerHTML = icons[status] || icons.idle;
+            statusText.textContent = message;
+        }
+
+        // Reset upload
+        function resetUpload() {
+            uploadedImage = null;
+            lastAnalysis = null;
+            fileInput.value = '';
+
+            uploadZone.style.display = 'block';
+            previewContainer.classList.remove('active');
+            anglesGrid.style.display = 'none';
+            downloadBtn.classList.add('hidden');
+            document.getElementById('recommendations-section').style.display = 'none';
+
+            updateStatus('idle', 'รอการอัพโหลดรูป');
+
+            // Clear canvas
+            const ctx = skeletonCanvas.getContext('2d');
+            ctx.clearRect(0, 0, skeletonCanvas.width, skeletonCanvas.height);
+        }
+
+        // Download result
+        function downloadResult() {
+            if (!uploadedImage || !lastAnalysis) {
+                showNotification('กรุณาวิเคราะห์รูปก่อน', 'error');
+                return;
+            }
+
+            // Create result canvas
+            const resultCanvas = document.createElement('canvas');
+            resultCanvas.width = uploadedImage.width;
+            resultCanvas.height = uploadedImage.height;
+            const ctx = resultCanvas.getContext('2d');
+
+            // Draw original image
+            ctx.drawImage(uploadedImage, 0, 0);
+
+            // Draw skeleton overlay
+            ctx.drawImage(skeletonCanvas, 0, 0);
+
+            // Add result info box
+            const boxHeight = 120;
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+            ctx.fillRect(0, uploadedImage.height - boxHeight, uploadedImage.width, boxHeight);
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 20px Arial';
+            ctx.fillText('ผลการวิเคราะห์ท่านั่ง', 20, uploadedImage.height - boxHeight + 30);
+
+            ctx.font = '16px Arial';
+            let y = uploadedImage.height - boxHeight + 60;
+            const details = lastAnalysis.details;
+
+            if (details.shoulderTilt) {
+                ctx.fillText(`ไหล่เอียง: ${details.shoulderTilt.value}°`, 20, y);
+            }
+            if (details.headForward) {
+                ctx.fillText(`ศีรษะยื่น: ${details.headForward.value}°`, 200, y);
+            }
+            if (details.spineAlignment) {
+                ctx.fillText(`ลำตัวตรง: ${details.spineAlignment.value}°`, 380, y);
+            }
+
+            ctx.fillText(`สถานะ: ${lastAnalysis.message}`, 20, y + 30);
+
+            // Download
+            const link = document.createElement('a');
+            link.download = `posture-analysis-${Date.now()}.png`;
+            link.href = resultCanvas.toDataURL('image/png');
+            link.click();
+
+            showNotification('ดาวน์โหลดเรียบร้อย', 'success');
+        }
+
+        // Initialize on load
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+
+</html>
