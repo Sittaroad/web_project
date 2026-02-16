@@ -1,4 +1,4 @@
-const AUTH_API_BASE_URL = 'http://localhost:8001';
+const AUTH_API_BASE_URL = window.BACKEND_API_URL || 'https://YOUR_BACKEND_URL.onrender.com';
 
 let currentTab = 'login';
 

@@ -10,7 +10,6 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, Path
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
-from ultralytics import YOLO
 from typing import Optional, Literal
 from pymongo import MongoClient
 from pymongo.errors import PyMongoError, DuplicateKeyError
@@ -31,6 +30,8 @@ SIDE_MODEL_PATH = os.path.join(BASE_DIR, "side.pt")
 BACK_MODEL_PATH = os.path.join(BASE_DIR, "back.pt")
 MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017")
 MONGO_DB_NAME = os.getenv("MONGO_DB_NAME", "ergonomics_db")
+ENABLE_POSE = os.getenv("ENABLE_POSE", "false").lower() == "true"
+PRELOAD_POSE_MODELS = os.getenv("PRELOAD_POSE_MODELS", "false").lower() == "true"
 
 ALPHA = 0.5
 
@@ -70,6 +71,8 @@ previous_keypoints = {"side": None, "back": None}
 mongo_client = None
 db = None
 users_collection = None
+yolo_class = None
+yolo_import_error = None
 
 
 # ==============================
@@ -79,7 +82,8 @@ users_collection = None
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_mongo()
-    load_models()
+    if ENABLE_POSE and PRELOAD_POSE_MODELS:
+        load_models()
     yield
     if mongo_client is not None:
         mongo_client.close()
@@ -140,13 +144,37 @@ class AuthResponse(BaseModel):
 # ==============================
 
 def load_models():
+    if not ENABLE_POSE:
+        print("ℹ️ Pose detection disabled (ENABLE_POSE=false)")
+        return
+
+    yolo_cls = get_yolo_class()
+    if yolo_cls is None:
+        print(f"❌ Ultralytics import failed: {yolo_import_error}")
+        return
+
     if os.path.exists(SIDE_MODEL_PATH):
-        models["side"] = YOLO(SIDE_MODEL_PATH)
+        models["side"] = yolo_cls(SIDE_MODEL_PATH)
         print("✅ side.pt loaded")
 
     if os.path.exists(BACK_MODEL_PATH):
-        models["back"] = YOLO(BACK_MODEL_PATH)
+        models["back"] = yolo_cls(BACK_MODEL_PATH)
         print("✅ back.pt loaded")
+
+
+def get_yolo_class():
+    global yolo_class, yolo_import_error
+
+    if yolo_class is not None:
+        return yolo_class
+
+    try:
+        from ultralytics import YOLO
+        yolo_class = YOLO
+        return yolo_class
+    except Exception as exc:
+        yolo_import_error = str(exc)
+        return None
 
 
 def init_mongo():
@@ -236,6 +264,8 @@ async def health():
     return {
         "status": "healthy",
         "mongo_connected": users_collection is not None,
+        "pose_enabled": ENABLE_POSE,
+        "pose_preload": PRELOAD_POSE_MODELS,
         "models": {
             "side": models["side"] is not None,
             "back": models["back"] is not None
@@ -306,6 +336,15 @@ async def detect_pose(
     request: ImageRequest,
     view_mode: Literal["side", "back"] = Path(...)
 ):
+    if not ENABLE_POSE:
+        raise HTTPException(
+            status_code=503,
+            detail="Pose detection disabled. Set ENABLE_POSE=true to enable this endpoint"
+        )
+
+    if models["side"] is None and models["back"] is None:
+        load_models()
+
     if models[view_mode] is None:
         raise HTTPException(
             status_code=500,

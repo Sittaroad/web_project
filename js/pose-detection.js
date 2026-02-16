@@ -56,7 +56,7 @@ const SKELETON_BACK = [
 // ===============================
 
 class BackendPoseDetector {
-    constructor(apiUrl = 'http://localhost:8001') {
+    constructor(apiUrl = (window.BACKEND_API_URL || 'https://YOUR_BACKEND_URL.onrender.com')) {
         this.apiUrl = apiUrl;
         this.viewMode = 'side';
         this.isReady = false;
