@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="เข้าสู่ระบบหรือสมัครสมาชิกเพื่อใช้งาน ErgonomicsCheck">tle>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+    <div id="header-placeholder"></div>
+
+    <main class="main-content">
+        <div class="container auth-page">
+            <section class="auth-card">
+                <div class="auth-head">
+                    <h1 class="hero-title auth-title">บัญชีผู้ใช้งาน</h1>
+                    <p class="hero-subtitle auth-subtitle">สมัครสมาชิกหรือเข้าสู่ระบบเพื่อเชื่อมข้อมูลกับ MongoDB</p>
+                </div>
+
+                <div class="auth-tabs" role="tablist" aria-label="Authentication Tabs">
+                    <button id="tab-login" class="auth-tab active" type="button" onclick="switchAuthTab('login')">
+                        <i class="fas fa-right-to-bracket"></i> Login
+                    </button>
+                    <button id="tab-register" class="auth-tab" type="button" onclick="switchAuthTab('register')">
+                        <i class="fas fa-user-plus"></i> Register
+                    </button>
+                </div>
+
+                <form id="login-form" class="auth-form" autocomplete="on">
+                    <label class="auth-label" for="login-email">อีเมล</label>
+                    <input id="login-email" class="auth-input" type="email" required placeholder="you@example.com">
+
+                    <label class="auth-label" for="login-password">รหัสผ่าน</label>
+                    <input id="login-password" class="auth-input" type="password" minlength="6" required placeholder="อย่างน้อย 6 ตัวอักษร">
+
+                    <button id="login-submit" class="btn btn-primary btn-lg auth-submit" type="submit">
+                        <i class="fas fa-right-to-bracket"></i> เข้าสู่ระบบ
+                    </button>
+                </form>
+
+                <form id="register-form" class="auth-form hidden" autocomplete="on">
+                    <label class="auth-label" for="register-name">ชื่อ</label>
+                    <input id="register-name" class="auth-input" type="text" minlength="2" required placeholder="ชื่อของคุณ">
+
+                    <label class="auth-label" for="register-email">อีเมล</label>
+                    <input id="register-email" class="auth-input" type="email" required placeholder="you@example.com">
+
+                    <label class="auth-label" for="register-password">รหัสผ่าน</label>
+                    <input id="register-password" class="auth-input" type="password" minlength="6" required placeholder="อย่างน้อย 6 ตัวอักษร">
+
+                    <button id="register-submit" class="btn btn-primary btn-lg auth-submit" type="submit">
+                        <i class="fas fa-user-plus"></i> สมัครสมาชิก
+                    </button>
+                </form>
+
+                <div id="auth-status" class="auth-status" aria-live="polite"></div>
+            </section>
+        </div>
+    </main>
+
+    <div id="footer-placeholder"></div>
+
+    <script src="js/components.js"></script>
+    <script src="js/main.js"></script>
+    <script src="js/auth.js"></script>
+</body>
+
+</html>

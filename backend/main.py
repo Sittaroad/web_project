@@ -12,11 +12,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from ultralytics import YOLO
 from typing import Optional, Literal
+from pymongo import MongoClient
+from pymongo.errors import PyMongoError, DuplicateKeyError
 import numpy as np
 import cv2
 import base64
 import os
 import time
+import bcrypt
 
 
 # ==============================
@@ -26,6 +29,8 @@ import time
 BASE_DIR = os.path.dirname(__file__)
 SIDE_MODEL_PATH = os.path.join(BASE_DIR, "side.pt")
 BACK_MODEL_PATH = os.path.join(BASE_DIR, "back.pt")
+MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017")
+MONGO_DB_NAME = os.getenv("MONGO_DB_NAME", "ergonomics_db")
 
 ALPHA = 0.5
 
@@ -62,6 +67,9 @@ BACK_KEYPOINT_NAMES = [
 
 models = {"side": None, "back": None}
 previous_keypoints = {"side": None, "back": None}
+mongo_client = None
+db = None
+users_collection = None
 
 
 # ==============================
@@ -70,8 +78,11 @@ previous_keypoints = {"side": None, "back": None}
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    init_mongo()
     load_models()
     yield
+    if mongo_client is not None:
+        mongo_client.close()
 
 app = FastAPI(
     title="Custom Ergonomic Pose API",
@@ -107,6 +118,23 @@ class PoseResponse(BaseModel):
     message: str = ""
 
 
+class UserRegisterRequest(BaseModel):
+    name: str
+    email: str
+    password: str
+
+
+class UserLoginRequest(BaseModel):
+    email: str
+    password: str
+
+
+class AuthResponse(BaseModel):
+    success: bool
+    message: str
+    user: Optional[dict] = None
+
+
 # ==============================
 # UTIL FUNCTIONS
 # ==============================
@@ -119,6 +147,50 @@ def load_models():
     if os.path.exists(BACK_MODEL_PATH):
         models["back"] = YOLO(BACK_MODEL_PATH)
         print("✅ back.pt loaded")
+
+
+def init_mongo():
+    global mongo_client, db, users_collection
+
+    try:
+        mongo_client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=5000)
+        mongo_client.admin.command("ping")
+        db = mongo_client[MONGO_DB_NAME]
+        users_collection = db["users"]
+        users_collection.create_index("email", unique=True)
+        print(f"✅ MongoDB connected ({MONGO_DB_NAME})")
+    except PyMongoError as exc:
+        mongo_client = None
+        db = None
+        users_collection = None
+        print(f"❌ MongoDB connection failed: {exc}")
+
+
+def require_mongo():
+    if users_collection is not None:
+        return
+
+    # Try reconnect once in case MongoDB started after API boot.
+    init_mongo()
+    if users_collection is None:
+        raise HTTPException(status_code=503, detail="MongoDB is not connected")
+
+
+def hash_password(plain_password: str) -> str:
+    return bcrypt.hashpw(plain_password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+
+
+def verify_password(plain_password: str, password_hash: str) -> bool:
+    return bcrypt.checkpw(plain_password.encode("utf-8"), password_hash.encode("utf-8"))
+
+
+def sanitize_user(user_doc: dict) -> dict:
+    return {
+        "id": str(user_doc["_id"]),
+        "name": user_doc["name"],
+        "email": user_doc["email"],
+        "created_at": user_doc.get("created_at")
+    }
 
 
 def decode_base64_image(base64_string: str) -> np.ndarray:
@@ -163,11 +235,70 @@ def get_keypoint_names(view_mode: str):
 async def health():
     return {
         "status": "healthy",
+        "mongo_connected": users_collection is not None,
         "models": {
             "side": models["side"] is not None,
             "back": models["back"] is not None
         }
     }
+
+
+@app.post("/api/auth/register", response_model=AuthResponse)
+async def register_user(payload: UserRegisterRequest):
+    require_mongo()
+
+    name = payload.name.strip()
+    email = payload.email.strip().lower()
+    password = payload.password
+
+    if len(name) < 2:
+        raise HTTPException(status_code=400, detail="Name must be at least 2 characters")
+    if "@" not in email:
+        raise HTTPException(status_code=400, detail="Invalid email")
+    if len(password) < 6:
+        raise HTTPException(status_code=400, detail="Password must be at least 6 characters")
+
+    existing_user = users_collection.find_one({"email": email})
+    if existing_user:
+        raise HTTPException(status_code=400, detail="Email already registered")
+
+    user_doc = {
+        "name": name,
+        "email": email,
+        "password_hash": hash_password(password),
+        "created_at": time.time()
+    }
+
+    try:
+        result = users_collection.insert_one(user_doc)
+    except DuplicateKeyError:
+        raise HTTPException(status_code=400, detail="Email already registered")
+
+    created_user = users_collection.find_one({"_id": result.inserted_id})
+
+    return AuthResponse(
+        success=True,
+        message="Register successful",
+        user=sanitize_user(created_user)
+    )
+
+
+@app.post("/api/auth/login", response_model=AuthResponse)
+async def login_user(payload: UserLoginRequest):
+    require_mongo()
+
+    email = payload.email.strip().lower()
+    password = payload.password
+
+    user_doc = users_collection.find_one({"email": email})
+    if not user_doc or not verify_password(password, user_doc["password_hash"]):
+        raise HTTPException(status_code=401, detail="Invalid email or password")
+
+    return AuthResponse(
+        success=True,
+        message="Login successful",
+        user=sanitize_user(user_doc)
+    )
 
 
 @app.post("/api/detect/{view_mode}", response_model=PoseResponse)

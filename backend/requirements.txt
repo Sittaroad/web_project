@@ -4,6 +4,8 @@ ultralytics
 opencv-python
 numpy
 python-multipart
+pymongo
+bcrypt
 
 # Terminal 1: Backend
 # cd backend
